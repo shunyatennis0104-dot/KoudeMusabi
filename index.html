@@ -672,7 +672,7 @@ const catDot = k => `<span class="cdot" style="background:${(catBy(k) || catBy("
 const shownAlbums = () => FILT.size ? ALBUMS.filter(a => FILT.has(catOf(a))) : ALBUMS;
 function catbarHTML() {
   const n = {}; ALBUMS.forEach(a => { const k = catOf(a); n[k] = (n[k] || 0) + 1; });
-  return `<button class="chip" data-act="filt" data-k="" aria-pressed="${!FILT.size}">すべて</button>` + CATS.filter(c => n[c.id] || FILT.has(c.id)).map(c => `<button class="chip" data-act="filt" data-k="${esc(c.id)}" aria-pressed="${FILT.has(c.id)}">${catDot(c.id)}${esc(c.name)} ${n[c.id] || 0}</button>`).join("") + `<button class="chip" data-act="cats">カテゴリを編集</button>`;
+  return `<button class="chip" data-act="filt" data-k="" aria-pressed="${!FILT.size}">すべて</button>` + CATS.filter(c => n[c.id] || FILT.has(c.id)).map(c => `<button class="chip" data-act="filt" data-k="${esc(c.id)}" aria-pressed="${FILT.has(c.id)}">${catDot(c.id)}${esc(c.name)}</button>`).join("") + `<button class="chip" data-act="cats">カテゴリを編集</button>`;
 }
 // 絞り込み：ボタンは作り直さず、選択の印だけ替える（動きを途切れさせない）
 function refreshFilter() { document.querySelectorAll("#catbar [data-act=filt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k ? FILT.has(b.dataset.k) : !FILT.size)); if (MAP && MAPREFRESH) MAPREFRESH(); }
