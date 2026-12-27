@@ -32,24 +32,18 @@
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"Inter","Zen Kaku Gothic New",sans-serif;font-feature-settings:"palt" 0;line-height:1.6;
-  padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+  padding-bottom:env(safe-area-inset-bottom,0px)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--lake);outline-offset:2px}
-.top{display:flex;align-items:center;gap:16px;padding:14px max(16px,env(safe-area-inset-left)) 10px;max-width:1080px;margin:0 auto}
+.top{display:flex;align-items:center;gap:16px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-left)) 8px;max-width:1080px;margin:0 auto}
 .logo{font-size:1.4rem;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:8px}
 .logo svg{color:var(--moss)}
-.lock{margin-left:auto;font-size:.75rem;color:var(--muted);display:flex;align-items:center;gap:4px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;
-  padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:20}
-nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:.7rem;color:var(--muted);padding:4px 10px;border-radius:10px}
-nav.tabs button[aria-current="page"]{color:var(--moss);font-weight:700}
-@media (min-width: 820px){
-  body{padding-bottom:0}
-  nav.tabs{position:static;max-width:1080px;margin:0 auto;border:0;background:none;justify-content:flex-start;gap:4px;padding:0 16px 8px}
-  nav.tabs button{flex-direction:row;gap:6px;font-size:.92rem;padding:7px 14px}
-  nav.tabs button[aria-current="page"]{background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-}
+.menubtn{margin-left:auto;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--card);display:grid;place-items:center;padding:0}
+nav.tabs{position:fixed;z-index:30;top:calc(66px + env(safe-area-inset-top,0px));right:max(16px,calc((100vw - 1080px)/2 + 16px));min-width:168px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+nav.tabs[hidden]{display:none}
+nav.tabs button{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 14px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink)}
+nav.tabs button[aria-current="page"]{background:var(--bg);color:var(--moss);font-weight:700}
 main{max-width:1080px;margin:0 auto;padding:4px 16px 32px}
 h2{font-size:1.05rem;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
 h2 .sub{font-size:.8rem;color:var(--muted);font-weight:400}
@@ -86,9 +80,9 @@ button.card{width:100%}
 .btn.primary{background:var(--moss);color:var(--moss-ink);border-color:var(--moss)}
 .btn.danger{color:var(--danger)}
 .btn.sm{padding:4px 10px;font-size:.82rem}
-.fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;border:0;border-radius:28px;background:var(--moss);color:var(--moss-ink);
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:21;border:0;border-radius:28px;background:var(--moss);color:var(--moss-ink);
   font-weight:700;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;gap:6px;align-items:center}
-@media (min-width:820px){.fab{bottom:24px}}
+.fab[hidden]{display:none}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--radius);padding:24px;text-align:center}
 .sug .why{list-style:none;margin:6px 0 8px;padding:0;font-size:.78rem;color:var(--muted)}
 .sug .why li::before{content:"・"}
@@ -171,7 +165,8 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .sw .cdot{width:26px;height:26px}
 .pal{display:flex;flex-wrap:wrap;gap:4px;padding:0 0 10px}.pal .sw{width:40px;height:40px;border:2px solid transparent;border-radius:50%;background:none;padding:0;display:grid;place-items:center}.pal .sw[aria-pressed=true]{border-color:var(--ink)}
 .asel{max-width:46%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 8px;color:var(--ink)}
-.plist{list-style:none;margin:6px 0 0;padding:0;max-height:50vh;overflow:auto}
+.plist{list-style:none;margin:6px 0 0;padding:0;max-height:max(110px,min(50vh,calc(100vh - var(--uih,170px) - 170px)));overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pl-b .btn{flex:1;white-space:nowrap}
 .plist li{padding:8px 0;border-top:1px solid var(--line)}
 .plist li:first-child{border-top:0}
 .pl-t{display:flex;flex-direction:column;gap:1px;margin-bottom:6px}
@@ -181,11 +176,21 @@ code{font-family:Inter,monospace;font-size:.85em;background:var(--bg);padding:1p
 html{-webkit-text-size-adjust:100%}
 .is-home{padding-bottom:0}
 .is-home main{padding-bottom:0}
+/* 地図は画面いっぱい。ロゴ・ボタン類は地図の上に浮かせる */
+.is-home{overflow:hidden}
+.is-home #map{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;z-index:0}
+.is-home .top,.mapui{position:relative;z-index:2;pointer-events:none}
+.is-home .top>*,.mapui>*,.mapui .maptools>*{pointer-events:auto}
+.mapui .maptools{pointer-events:none}
+.is-home .logo{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:3px 16px 3px 6px;font-size:1.15rem;min-height:44px}
+.mapui .tint{display:flex;gap:5px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;min-height:34px;font-size:.85rem}
+.mapui .chip{min-height:34px}
+.is-home .maplibregl-ctrl-bottom-left{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:6px}
 .maptools{margin:2px 0 8px}
 .hint{font-size:.82rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px}
 body:has(.maplibregl-popup .mpop) .fab{display:none}
 input,select,textarea{font-size:16px}
-.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:.88rem;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:.88rem;z-index:80;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 /* 動き：端末の「視差効果を減らす」がオンの時は止める */
 .apin .pi{display:block;position:relative;width:100%;height:100%}
@@ -194,7 +199,7 @@ input,select,textarea{font-size:16px}
 .apin .pi{transform-origin:50% 92%}
 .apin.wait .pi{opacity:0}
 .landring{width:20px;height:20px;border-radius:50%;border:3px solid #80868d;box-sizing:border-box;pointer-events:none}
-.firsttag{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 110px);top:14px;background:var(--ink);color:#fff;border-radius:20px;padding:5px 16px;font-weight:700;z-index:5;pointer-events:none}
+.firsttag{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(var(--uih,170px) + 8px);background:var(--ink);color:#fff;border-radius:20px;padding:5px 16px;font-weight:700;z-index:5;pointer-events:none}
 
 .busy{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:90;display:grid;place-items:center;color:#fff;font-weight:700}
 /* MapLibre GL JS（BSD-3-Clause） */
@@ -218,9 +223,9 @@ input,select,textarea{font-size:16px}
 <body>
 <div class="top">
   <div class="logo"><img src="data:image/webp;base64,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" width="32" height="32" alt="" style="width:32px;height:32px;border-radius:8px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.15)">たびログ</div>
-  <div class="lock" title="記録はこの端末の中だけに保存されます"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>この端末だけに保存</div>
+  <button class="menubtn" id="menubtn" type="button" aria-label="メニュー" aria-haspopup="true" aria-expanded="false" aria-controls="tabs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
-<nav class="tabs" id="tabs"></nav>
+<nav class="tabs" id="tabs" aria-label="メニュー" hidden></nav>
 <main id="main"></main>
 <button class="fab" id="fab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>アルバム</button>
 <div class="toast" id="toast" role="status"></div>
@@ -675,6 +680,19 @@ function catbarHTML() {
 // 絞り込み：ボタンは作り直さず、選択の印だけ替える（動きを途切れさせない）
 function refreshFilter() { document.querySelectorAll("#catbar [data-act=filt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k ? FILT.has(b.dataset.k) : !FILT.size)); if (MAP && MAPREFRESH) MAPREFRESH(); }
 function refreshCats() { const b = $("#catbar"); if (b) { const x = b.scrollLeft; b.innerHTML = catbarHTML(); b.scrollLeft = x; } if (MAP && MAPREFRESH && VIEW === "home") MAPREFRESH(); }
+const uiH = () => $(".mapui")?.getBoundingClientRect().bottom || 0;
+const jpPad = () => ({ top: Math.round(uiH()) + 8, bottom: 70, left: 8, right: 8 });
+// ピンの一覧が画面から見切れないよう、全体が入る位置まで地図を動かす
+function fitPopup(pop) {
+  const m = MAP, el = pop.getElement(); if (!m || !el) return;
+  const gap = () => { const b = el.getBoundingClientRect(), t = uiH() + 8, W = innerWidth, H = innerHeight;
+    return [b.left < 8 ? 8 - b.left : b.right > W - 8 ? W - 8 - b.right : 0, b.top < t ? t - b.top : b.bottom > H - 12 ? H - 12 - b.bottom : 0]; };
+  const [dx, dy] = gap(); if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+  m.once("moveend", () => { if (MAP !== m || !pop.isOpen()) return;
+    // 地図の端でこれ以上動かせない時は、一覧をピンの下側に出す
+    if (gap()[1] > 1) { const off = pop.options.offset; pop.options.anchor = "top"; pop.setOffset(off); const g = gap()[1]; if (g > 1) { pop.setOffset({ ...off, top: [0, 4 + g] }); pop.once("close", () => { pop.options.offset = off; }); } } });
+  m.panBy([-dx, -dy], { duration: 300 });
+}
 // カテゴリの編集画面
 let CATOPEN = "";
 function showCats() {
@@ -717,7 +735,9 @@ const TABS = [
 ];
 let VIEW = "home";
 const F = { q: "", loc: "", sort: "date" };
-function nav(v) { VIEW = v; render(); window.scrollTo(0, 0); }
+// 右上のメニュー（地図・設定）
+function toggleMenu(on) { $("#tabs").hidden = !on; $("#menubtn").setAttribute("aria-expanded", String(on)); }
+function nav(v) { toggleMenu(false); if (v === VIEW) return; VIEW = v; render(); window.scrollTo(0, 0); }
 function renderTabs() {
   $("#tabs").innerHTML = TABS.map(([k, l, d]) => `<button data-tab="${k}" ${VIEW === k ? 'aria-current="page"' : ""}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>${l}</button>`).join("");
 }
@@ -729,9 +749,9 @@ function row(a) {
 }
 function viewHome() {
   const empty = !ALBUMS.length ? `<div class="hint">まだアルバムがありません。右下の「＋ アルバム」から登録すると、地図にピンが立ちます。</div>` : "";
-  return `<div class="toolbar maptools"><label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="mpref" ${MS.pref ? "checked" : ""}>色分け</label>
+  return `<div class="mapui"><div class="toolbar maptools"><label class="tint"><input type="checkbox" id="mpref" ${MS.pref ? "checked" : ""}>色分け</label>
     <span class="chips"><button class="chip" data-act="mapjp">日本</button><button class="chip" data-act="mapworld">世界</button></span></div>
-  ${ALBUMS.length ? `<div class="catbar" id="catbar">${catbarHTML()}</div>` : ""}${empty}${unplacedBar()}<div id="map" class="map"></div>`;
+  ${ALBUMS.length ? `<div class="catbar" id="catbar">${catbarHTML()}</div>` : ""}${empty}${unplacedBar()}</div><div id="map" class="map"></div>`;
 }
 // 位置が未設定のアルバム（地図にピンが立たないもの）は、ここから編集できるようにする
 const unplaced = () => ALBUMS.filter(a => !albumLL(a)).sort(byDate);
@@ -746,9 +766,8 @@ function showUnplaced() {
 // 地図を画面の残りの高さいっぱいに広げる
 function fitMapHeight() {
   const m = $("#map"); if (!m) return;
-  const nav = $("#tabs"), navH = getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().height : 0;
-  const top = m.getBoundingClientRect().top + window.scrollY;
-  m.style.height = Math.max(260, window.innerHeight - top - navH - 10) + "px";
+  // 上に浮いているボタン類の下端。ピンの一覧や地図の表示範囲を、ここより下に収めるために使う
+  document.documentElement.style.setProperty("--uih", Math.round($(".mapui").getBoundingClientRect().bottom) + "px");
   if (MAP) MAP.resize();
 }
 addEventListener("resize", () => { if (VIEW === "home") fitMapHeight(); });
@@ -858,11 +877,11 @@ function initMap() {
     style.layers.push({ id: s + "-line", type: "line", source: s, paint: { "line-color": "#c4c8cc", "line-width": s === "jp" ? .6 : .5, "line-opacity": 1 } });
   }
   try {
-    MAP = new maplibregl.Map({ container: el, style, ...(MAPSTATE || { bounds: [[JPB[0][1], JPB[0][0]], [JPB[1][1], JPB[1][0]]], fitBoundsOptions: { padding: 8 } }),
+    MAP = new maplibregl.Map({ container: el, style, ...(MAPSTATE || { bounds: [[JPB[0][1], JPB[0][0]], [JPB[1][1], JPB[1][0]]], fitBoundsOptions: { padding: jpPad() } }),
       minZoom: 0, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, fadeDuration: 0 });
   } catch (err) { MAP = null; el.innerHTML = `<div class="empty small muted" style="margin:20px">この画面では地図を表示できません。</div>`; return; }
   MAP.touchZoomRotate.disableRotation(); MAP.keyboard.disableRotation();
-  MAP.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+  MAP.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-left");
   // ピン：同じ場所のアルバムは1本にまとめ、押すと候補を一覧で出す
   const addPins = () => CL.forEach(c => {
     const d = document.createElement("button"); d.className = "apin" + (c.items.length > 1 ? " multi" : "") + ((intro && !c.gone) || (c === dc && c.items.length === 1) ? " wait" : ""); d.type = "button";
@@ -871,7 +890,9 @@ function initMap() {
     d.innerHTML = `<span class="pi">${pinSVG(catBy(top).color)}</span>`;
     d.setAttribute("aria-label", `${c.items[0].name}${c.items.length > 1 ? ` ほか${c.items.length - 1}件` : ""}`);
     if (c.items.length > 1) d.firstElementChild.insertAdjacentHTML("beforeend", `<span class="cnt">${c.items.length}</span>`);
-    const pop = new maplibregl.Popup({ maxWidth: "290px", offset: { top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], bottom: [0, -44], "bottom-left": [0, -44], "bottom-right": [0, -44], left: [18, -24], right: [-18, -24] } }).setHTML(popHTML(c));
+    const pop = new maplibregl.Popup({ anchor: "bottom", focusAfterOpen: false, maxWidth: "290px", offset: { top: [0, 4], "top-left": [0, 4], "top-right": [0, 4], bottom: [0, -44], "bottom-left": [0, -44], "bottom-right": [0, -44], left: [18, -24], right: [-18, -24] } }).setHTML(popHTML(c));
+    pop.on("open", () => requestAnimationFrame(() => { if (pop.isOpen()) fitPopup(pop); }));
+    pop.on("close", () => { pop.options.anchor = "bottom"; });
     c.mk = new maplibregl.Marker({ element: d, anchor: "bottom", offset: [0, 4] }).setLngLat([c.lng, c.lat]).setPopup(pop).addTo(MAP);
     d.setAttribute("aria-label", `${c.items[0].name}${c.items.length > 1 ? ` ほか${c.items.length - 1}件` : ""}`);
     c.marker = d;
@@ -1075,7 +1096,7 @@ document.addEventListener("click", async e => {
     case "unplaced": return showUnplaced();
     case "del": { const a = ALBUMS.find(x => x.id === ds.id); if (!confirm(`「${a.name}」の記録を削除します（Googleフォトのアルバムは消えません）。よろしいですか？`)) return;
       await dbDel(a.id); ALBUMS = ALBUMS.filter(x => x.id !== a.id); closeSheet(); toast("削除しました"); return render(); }
-    case "mapjp": return MAP && MAP.fitBounds([[JPB[0][1], JPB[0][0]], [JPB[1][1], JPB[1][0]]], { padding: 8, duration: 700 });
+    case "mapjp": return MAP && MAP.fitBounds([[JPB[0][1], JPB[0][0]], [JPB[1][1], JPB[1][0]]], { padding: jpPad(), duration: 700 });
     case "mapworld": return MAP && MAP.flyTo({ center: [140, 25], zoom: 0.6, duration: 700 });
     case "export": return exportAll();
     case "import": $("#importPick").value = ""; return $("#importPick").click();
@@ -1103,7 +1124,9 @@ document.addEventListener("change", e => {
 });
 $("#importPick").addEventListener("change", e => { const f = e.target.files[0]; if (f) importAll(f); });
 $("#fab").addEventListener("click", () => editAlbum(null));
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if (e.key === "Enter" && !e.isComposing && e.target.id === "newcat") $("[data-act=catadd]").click(); });
+$("#menubtn").addEventListener("click", () => toggleMenu($("#tabs").hidden));
+document.addEventListener("pointerdown", e => { if (!$("#tabs").hidden && !e.target.closest("#tabs,#menubtn")) toggleMenu(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#tabs").hidden) { toggleMenu(false); $("#menubtn").focus(); } else closeSheet(); } if (e.key === "Enter" && !e.isComposing && e.target.id === "newcat") $("[data-act=catadd]").click(); });
 
 (async () => {
   try { db = await openDB(); await load(); navigator.storage?.persist?.().catch(() => {}); }
