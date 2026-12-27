@@ -187,7 +187,7 @@ html{-webkit-text-size-adjust:100%}
 .is-home .top>*,.mapui>*,.mapui .maptools>*{pointer-events:auto}
 .mapui .maptools{pointer-events:none}
 .mapui .chip{min-height:34px}
-.mapui .chip:not([aria-pressed="true"]){color:var(--chip-ink,#1f2328)}
+.mapui .chip:not([aria-pressed="true"]){color:var(--chip-ink,#1f2328);background:var(--chip,#fff)}
 .is-home .maplibregl-ctrl-bottom-left{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:6px}
 .maptools{margin:2px 0 8px}
 .hint{font-size:.82rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px}
@@ -664,6 +664,7 @@ const THEMEDEF = [
   ["accent", "ボタンの色", "「＋アルバム」「すべて」「開く」など", "#2f6a4a", PALETTE],
   ["pop", "アルバムの背景", "ピンを押した時の一覧と、登録・編集の画面", "#ffffff", BGPAL],
   ["top", "上の背景", "ロゴとカテゴリのボタンが並ぶ部分", "#ffffff", BGPAL],
+  ["chip", "カテゴリの背景", "選んでいない時のカテゴリと「日本」「世界」", "#ffffff", BGPAL],
   ["sea", "地図の海", "", "#f0f1f3", BGPAL],
   ["land", "地図の陸", "", "#ffffff", BGPAL],
   ["visited", "行った県・国", "アルバムが多いほど、この色に近づきます", "#80868d", PALETTE],
@@ -672,7 +673,7 @@ const THEMEDEF = [
   ["accentInk", "ボタンの文字", "「＋アルバム」「すべて」「開く」など", "auto", INKPAL],
   ["topInk", "ロゴの文字", "左上の「たびログ」", "auto", INKPAL],
   ["chipInk", "カテゴリの文字", "選んでいない時のカテゴリと「日本」「世界」", "auto", INKPAL] ];
-const isInk = k => k.endsWith("Ink"), inkBg = k => ({ popInk: THEME.pop, accentInk: THEME.accent, topInk: THEME.top })[k] || "#ffffff";
+const isInk = k => k.endsWith("Ink"), inkBg = k => ({ popInk: THEME.pop, accentInk: THEME.accent, topInk: THEME.top, chipInk: THEME.chip })[k];
 const inkOf = k => THEME[k] === "auto" ? inkOn(inkBg(k)) : THEME[k];
 const inkWarn = k => { if (!isInk(k)) return ""; const a = lum(inkOf(k)), b = lum(inkBg(k)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 3 ? "背景と近い色なので、読みにくいかもしれません。" : ""; };
 const cleanTheme = t => Object.fromEntries(THEMEDEF.map(([k, , , d]) => [k, t && (HEX.test(t[k]) || (d === "auto" && t[k] === "auto")) ? t[k].toLowerCase() : d]));
@@ -680,7 +681,7 @@ let THEME = (() => { try { return cleanTheme(JSON.parse(lsGet("tabilog.theme", "
 const saveTheme = () => lsSet("tabilog.theme", JSON.stringify(THEME));
 function applyTheme() {
   const T = THEME, st = document.documentElement.style, ink = inkOf("popInk"), base = inkOn(T.pop), dark = base === "#ffffff", v = {
-    moss: T.accent, "moss-ink": inkOf("accentInk"), "moss-text": lum(T.accent) > .28 ? "#1f2328" : T.accent, top: T.top, "top-ink": inkOf("topInk"), "chip-ink": inkOf("chipInk"), sea: T.sea, land: T.land,
+    moss: T.accent, "moss-ink": inkOf("accentInk"), "moss-text": lum(T.accent) > .28 ? "#1f2328" : T.accent, top: T.top, "top-ink": inkOf("topInk"), chip: T.chip, "chip-ink": inkOf("chipInk"), sea: T.sea, land: T.land,
     t1: mixc(T.land, T.visited, .35), t2: mixc(T.land, T.visited, .55), t3: mixc(T.land, T.visited, .76), t4: T.visited, mapline: mixc(T.land, inkOn(T.land), .26),
     pop: T.pop, "pop-ink": ink, "pop-muted": mixc(T.pop, ink, dark ? .78 : .7), "pop-line": mixc(T.pop, base, .14), "pop-bg": mixc(T.pop, base, dark ? .12 : .05), "pop-danger": dark ? "#ffb4a8" : "#b04236", "pop-scheme": dark ? "dark" : "light" };
   for (const k in v) st.setProperty("--" + k, v[k]);
@@ -750,6 +751,14 @@ function catbarHTML() {
 }
 // 絞り込み：ボタンは作り直さず、選択の印だけ替える（動きを途切れさせない）
 function refreshFilter() { document.querySelectorAll("#catbar [data-act=filt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k ? FILT.has(b.dataset.k) : !FILT.size)); if (MAP && MAPREFRESH) MAPREFRESH(); }
+// カテゴリを選んだ時：表示中のピンが全部映る範囲に、地図を拡大・縮小・移動する
+function fitPins() {
+  const l = MAP ? clusters(shownAlbums()) : []; if (!l.length) return;
+  // 経度は、日付変更線をまたぐ場合も含めて、いちばん狭い範囲で囲む（日本とハワイなら太平洋側で囲む）
+  const x = l.map(c => c.lng).sort((a, b) => a - b), y = l.map(c => c.lat); let west = x[0], east = x[x.length - 1], gap = west + 360 - east;
+  for (let i = 1; i < x.length; i++) if (x[i] - x[i - 1] > gap) { gap = x[i] - x[i - 1]; west = x[i]; east = x[i - 1] + 360; }
+  MAP.fitBounds([[west, Math.min(...y)], [east, Math.max(...y)]], { padding: { top: 64, bottom: 84, left: 36, right: 36 }, maxZoom: l.length > 1 ? 9 : 7.5, duration: 800 });
+}
 function refreshCats() { const b = $("#catbar"); if (b) { const x = b.scrollLeft; b.innerHTML = catbarHTML(); b.scrollLeft = x; b.hidden = !pinned().length; fitMapHeight(); } if (MAP && MAPREFRESH && VIEW === "home") MAPREFRESH(); }
 const uiH = () => $(".mapui")?.getBoundingClientRect().bottom || 0;
 const jpPad = () => ({ top: 8, bottom: 70, left: 8, right: 8 });
@@ -879,7 +888,8 @@ function viewData() {
     <div class="chips"><button class="btn primary" data-act="export">バックアップを保存</button><button class="btn" data-act="import">バックアップを読み込む</button></div></div>
   <h2>すべて削除</h2>
   <div class="panel"><p class="small" style="margin-top:0">この端末に保存されたアルバムの記録をすべて消します。Googleフォトのアルバム自体は消えません。</p><button class="btn danger" data-act="wipe">すべて削除する</button></div>
-  <p class="small muted">地図データ：Natural Earth、dataofjapan/land、code4fukui/localgovjp をもとに作成。地図エンジン：MapLibre GL JS。</p>`;
+  <p class="small muted">地図データ：Natural Earth、dataofjapan/land、code4fukui/localgovjp をもとに作成。地図エンジン：MapLibre GL JS。</p>
+  <p class="small muted">たびログ v22</p>`;
 }
 
 // ===== 動き =====
@@ -1151,7 +1161,7 @@ document.addEventListener("click", async e => {
   switch (ds.act) {
     case "close": return closeSheet();
     case "new": return editAlbum(null);
-    case "filt": if (!ds.k) FILT.clear(); else if (!FILT.delete(ds.k)) FILT.add(ds.k); return refreshFilter();
+    case "filt": if (!ds.k) FILT.clear(); else if (!FILT.delete(ds.k)) FILT.add(ds.k); refreshFilter(); return fitPins();
     case "theme": toggleMenu(false); THOPEN = ""; return showTheme();
     case "thopen": THOPEN = THOPEN === ds.k ? "" : ds.k; return showTheme();
     case "thset": THEME[ds.th] = ds.c; saveTheme(); applyTheme(); return showTheme();
