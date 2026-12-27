@@ -138,7 +138,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .apin .cnt{position:absolute;top:-2px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#e8513b;color:#fff;font:700 .72rem/20px Inter,sans-serif;border:2px solid #fff;box-sizing:border-box}
 .cdot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .catbar{display:flex;gap:6px;overflow-x:auto;margin:-6px -16px 2px;padding:7px 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.catbar::-webkit-scrollbar{display:none}
+.catbar::-webkit-scrollbar,.catbar[hidden]{display:none}
 .catbar .chip{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;position:relative;transition:transform .5s cubic-bezier(.22,1,.36,1),border-color .4s,color .4s,background-color .25s;-webkit-tap-highlight-color:transparent}
 /* HVR-56 隣が避ける：触れたボタンが大きくなり、左右のボタンが避ける。指の時は .push を付けて同じ動きにする */
 .catbar .chip.push{transform:scale(1.22);border-color:var(--moss);z-index:1}
@@ -187,6 +187,7 @@ html{-webkit-text-size-adjust:100%}
 .is-home .top>*,.mapui>*,.mapui .maptools>*{pointer-events:auto}
 .mapui .maptools{pointer-events:none}
 .mapui .chip{min-height:34px}
+.mapui .chip:not([aria-pressed="true"]){color:var(--chip-ink,#1f2328)}
 .is-home .maplibregl-ctrl-bottom-left{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:6px}
 .maptools{margin:2px 0 8px}
 .hint{font-size:.82rem;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px}
@@ -202,6 +203,9 @@ input,select,textarea{font-size:16px}
 .pal .free{position:relative;overflow:hidden}
 .pal .free .cdot{background:conic-gradient(#e0352b,#ffb703,#2e9b57,#17a2a2,#2f6fd6,#8a4fd0,#e0352b)}
 .pal .free input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;margin:0;border:0;cursor:pointer}
+.tsec{font-size:.85rem;color:var(--muted);margin:18px 0 6px}
+.pal .auto{width:auto;border-radius:20px;border:2px solid var(--line);padding:0 12px;font-size:.85rem;color:var(--ink)}
+.warn{font-size:.82rem;color:var(--danger);margin:-4px 0 10px}.warn:empty{display:none}
 .trow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
 .trow .cdot{width:30px;height:30px}.trow span:last-child{flex:1}.trow b{display:block}
 /* 動き：端末の「視差効果を減らす」がオンの時は止める */
@@ -654,6 +658,7 @@ const HEX = /^#[0-9a-f]{6}$/i, rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i,
 const mixc = (a, b, t) => { const x = rgb(a), y = rgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
 const lum = c => { const [r, g, b] = rgb(c).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
 const inkOn = c => lum(c) > .28 ? "#1f2328" : "#ffffff"; // 背景の明るさに合わせて、読める文字色を選ぶ
+const INKPAL = ["#1f2328", "#ffffff", "#646b73", ...PALETTE.filter(c => c !== "#8f959b"), "#000000"];
 // 色の設定：[キー, 名前, 説明, 最初の色, 使う見本]
 const THEMEDEF = [
   ["accent", "ボタンの色", "「＋アルバム」「すべて」「開く」など", "#2f6a4a", PALETTE],
@@ -661,15 +666,23 @@ const THEMEDEF = [
   ["top", "上の背景", "ロゴとカテゴリのボタンが並ぶ部分", "#ffffff", BGPAL],
   ["sea", "地図の海", "", "#f0f1f3", BGPAL],
   ["land", "地図の陸", "", "#ffffff", BGPAL],
-  ["visited", "行った県・国", "アルバムが多いほど、この色に近づきます", "#80868d", PALETTE] ];
-const cleanTheme = t => Object.fromEntries(THEMEDEF.map(([k, , , d]) => [k, t && HEX.test(t[k]) ? t[k].toLowerCase() : d]));
+  ["visited", "行った県・国", "アルバムが多いほど、この色に近づきます", "#80868d", PALETTE],
+  // 文字の色："auto" は背景に合わせて自動
+  ["popInk", "アルバムの文字", "ピンを押した時の一覧と、登録・編集の画面", "auto", INKPAL],
+  ["accentInk", "ボタンの文字", "「＋アルバム」「すべて」「開く」など", "auto", INKPAL],
+  ["topInk", "ロゴの文字", "左上の「たびログ」", "auto", INKPAL],
+  ["chipInk", "カテゴリの文字", "選んでいない時のカテゴリと「日本」「世界」", "auto", INKPAL] ];
+const isInk = k => k.endsWith("Ink"), inkBg = k => ({ popInk: THEME.pop, accentInk: THEME.accent, topInk: THEME.top })[k] || "#ffffff";
+const inkOf = k => THEME[k] === "auto" ? inkOn(inkBg(k)) : THEME[k];
+const inkWarn = k => { if (!isInk(k)) return ""; const a = lum(inkOf(k)), b = lum(inkBg(k)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) < 3 ? "背景と近い色なので、読みにくいかもしれません。" : ""; };
+const cleanTheme = t => Object.fromEntries(THEMEDEF.map(([k, , , d]) => [k, t && (HEX.test(t[k]) || (d === "auto" && t[k] === "auto")) ? t[k].toLowerCase() : d]));
 let THEME = (() => { try { return cleanTheme(JSON.parse(lsGet("tabilog.theme", "null"))); } catch { return cleanTheme(null); } })();
 const saveTheme = () => lsSet("tabilog.theme", JSON.stringify(THEME));
 function applyTheme() {
-  const T = THEME, st = document.documentElement.style, ink = inkOn(T.pop), dark = ink === "#ffffff", v = {
-    moss: T.accent, "moss-ink": inkOn(T.accent), "moss-text": lum(T.accent) > .28 ? "#1f2328" : T.accent, top: T.top, "top-ink": inkOn(T.top), sea: T.sea, land: T.land,
+  const T = THEME, st = document.documentElement.style, ink = inkOf("popInk"), base = inkOn(T.pop), dark = base === "#ffffff", v = {
+    moss: T.accent, "moss-ink": inkOf("accentInk"), "moss-text": lum(T.accent) > .28 ? "#1f2328" : T.accent, top: T.top, "top-ink": inkOf("topInk"), "chip-ink": inkOf("chipInk"), sea: T.sea, land: T.land,
     t1: mixc(T.land, T.visited, .35), t2: mixc(T.land, T.visited, .55), t3: mixc(T.land, T.visited, .76), t4: T.visited, mapline: mixc(T.land, inkOn(T.land), .26),
-    pop: T.pop, "pop-ink": ink, "pop-muted": mixc(T.pop, ink, dark ? .78 : .7), "pop-line": mixc(T.pop, ink, .14), "pop-bg": mixc(T.pop, ink, dark ? .12 : .05), "pop-danger": dark ? "#ffb4a8" : "#b04236", "pop-scheme": dark ? "dark" : "light" };
+    pop: T.pop, "pop-ink": ink, "pop-muted": mixc(T.pop, ink, dark ? .78 : .7), "pop-line": mixc(T.pop, base, .14), "pop-bg": mixc(T.pop, base, dark ? .12 : .05), "pop-danger": dark ? "#ffb4a8" : "#b04236", "pop-scheme": dark ? "dark" : "light" };
   for (const k in v) st.setProperty("--" + k, v[k]);
   $("meta[name=theme-color]").content = VIEW === "home" ? T.top : "#f4f5f6";
   if (!MAP || VIEW !== "home" || !MAP.getLayer("jp-tint")) return;
@@ -677,13 +690,14 @@ function applyTheme() {
   MAP.setPaintProperty("bg", "background-color", T.sea);
   for (const k of ["world", "jp"]) { MAP.setPaintProperty(k + "-fill", "fill-color", T.land); MAP.setPaintProperty(k + "-tint", "fill-color", fill); MAP.setPaintProperty(k + "-line", "line-color", v.mapline); }
 }
-const palHTML = (list, cur, attr) => `<div class="pal">${list.map((p, i) => `<button class="sw" ${attr} data-c="${p}" aria-label="色${i + 1}" aria-pressed="${cur === p}"><span class="cdot" style="background:${p}"></span></button>`).join("")}<label class="sw free" title="自由に選ぶ"><span class="cdot"></span><input type="color" value="${cur}" ${attr.replace(/data-act="\w+"/, "")} aria-label="自由に選ぶ"></label></div><p class="small muted" style="margin:-4px 0 10px">虹色の丸を押すと、好きな色を自由に作れます。</p>`;
+const palHTML = (list, cur, attr, auto) => `<div class="pal">${auto ? `<button class="sw auto" ${attr} data-c="auto" aria-pressed="${auto.on}">自動</button>` : ""}${list.map((p, i) => `<button class="sw" ${attr} data-c="${p}" aria-label="色${i + 1}" aria-pressed="${!auto?.on && cur === p}"><span class="cdot" style="background:${p}"></span></button>`).join("")}<label class="sw free" title="自由に選ぶ"><span class="cdot"></span><input type="color" value="${cur}" ${attr.replace(/data-act="\w+"/, "")} aria-label="自由に選ぶ"></label></div><p class="small muted" style="margin:-4px 0 10px">虹色の丸を押すと、好きな色を自由に作れます。</p>`;
 let THOPEN = "";
 function showTheme() {
   const top = $("#ov .sheet")?.scrollTop || 0;
   sheet(`<header><h3>色を変える</h3><button class="x" data-act="close" aria-label="閉じる">×</button></header>
     <p class="small muted" style="margin-top:0">変えたいところを押して、色を選びます。すぐに保存されます。</p>
-    ${THEMEDEF.map(([k, l, note, , pal]) => `<button class="trow" data-act="thopen" data-k="${k}" aria-expanded="${THOPEN === k}"><span class="cdot" style="background:${THEME[k]}"></span><span><b>${l}</b>${note ? `<span class="small muted">${note}</span>` : ""}</span></button>${THOPEN === k ? palHTML(pal, THEME[k], `data-act="thset" data-th="${k}"`) : ""}`).join("")}
+    ${THEMEDEF.map(([k, l, note, , pal]) => `${k === "accent" ? '<h4 class="tsec">背景と地図</h4>' : k === "popInk" ? '<h4 class="tsec">文字</h4>' : ""}<button class="trow" data-act="thopen" data-k="${k}" aria-expanded="${THOPEN === k}"><span class="cdot" style="background:${isInk(k) ? inkOf(k) : THEME[k]}"></span><span><b>${l}</b>${note ? `<span class="small muted">${note}</span>` : ""}</span></button>${THOPEN === k ? palHTML(pal, isInk(k) ? inkOf(k) : THEME[k], `data-act="thset" data-th="${k}"`, isInk(k) ? { on: THEME[k] === "auto" } : null) + `<p class="warn" role="status">${inkWarn(k)}</p>` : ""}`).join("")}
+    <h4 class="tsec">ピン</h4>
     <button class="trow" data-act="cats"><span class="cdot" style="background:conic-gradient(${CATS.map((c, i) => `${c.color} ${i / CATS.length * 360}deg ${(i + 1) / CATS.length * 360}deg`).join(",")})"></span><span><b>ピンの色</b><span class="small muted">カテゴリごとに選びます</span></span></button>
     <p style="margin:14px 0 0"><button class="btn" data-act="threset">最初の色に戻す</button></p>`);
   $("#ov .sheet").scrollTop = top;
@@ -727,13 +741,16 @@ const catDot = k => `<span class="cdot" style="background:${(catBy(k) || catBy("
 // ボタンをカテゴリの色にする
 const catTone = k => { const c = (catBy(k) || catBy("other")).color; return `--c:${c};--ct:${inkOn(c)}`; };
 const shownAlbums = () => FILT.size ? ALBUMS.filter(a => FILT.has(catOf(a))) : ALBUMS;
+// 地図にピンがあるカテゴリだけボタンを出す（位置が未設定のアルバムしかないカテゴリは出さない）
+const pinned = () => ALBUMS.filter(a => albumLL(a));
 function catbarHTML() {
-  const n = {}; ALBUMS.forEach(a => { const k = catOf(a); n[k] = (n[k] || 0) + 1; });
-  return `<button class="chip" data-act="filt" data-k="" aria-pressed="${!FILT.size}">すべて</button>` + CATS.filter(c => n[c.id] || FILT.has(c.id)).map(c => `<button class="chip tone" style="${catTone(c.id)}" data-act="filt" data-k="${esc(c.id)}" aria-pressed="${FILT.has(c.id)}">${esc(c.name)}</button>`).join("") + `<button class="chip" data-act="cats">カテゴリを編集</button>`;
+  const n = {}; pinned().forEach(a => { n[catOf(a)] = 1; });
+  for (const k of [...FILT]) if (!n[k]) FILT.delete(k); // ピンがなくなったカテゴリの絞り込みは外す
+  return `<button class="chip" data-act="filt" data-k="" aria-pressed="${!FILT.size}">すべて</button>` + CATS.filter(c => n[c.id]).map(c => `<button class="chip tone" style="${catTone(c.id)}" data-act="filt" data-k="${esc(c.id)}" aria-pressed="${FILT.has(c.id)}">${esc(c.name)}</button>`).join("") + `<button class="chip" data-act="cats">カテゴリを編集</button>`;
 }
 // 絞り込み：ボタンは作り直さず、選択の印だけ替える（動きを途切れさせない）
 function refreshFilter() { document.querySelectorAll("#catbar [data-act=filt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k ? FILT.has(b.dataset.k) : !FILT.size)); if (MAP && MAPREFRESH) MAPREFRESH(); }
-function refreshCats() { const b = $("#catbar"); if (b) { const x = b.scrollLeft; b.innerHTML = catbarHTML(); b.scrollLeft = x; } if (MAP && MAPREFRESH && VIEW === "home") MAPREFRESH(); }
+function refreshCats() { const b = $("#catbar"); if (b) { const x = b.scrollLeft; b.innerHTML = catbarHTML(); b.scrollLeft = x; b.hidden = !pinned().length; fitMapHeight(); } if (MAP && MAPREFRESH && VIEW === "home") MAPREFRESH(); }
 const uiH = () => $(".mapui")?.getBoundingClientRect().bottom || 0;
 const jpPad = () => ({ top: 8, bottom: 70, left: 8, right: 8 });
 // ピンの一覧が画面から見切れないよう、全体が入る位置まで地図を動かす
@@ -804,7 +821,7 @@ function row(a) {
 function viewHome() {
   const empty = !ALBUMS.length ? `<div class="hint">まだアルバムがありません。右下の「＋ アルバム」から登録すると、地図にピンが立ちます。</div>` : "";
   return `<div class="mapui"><div class="toolbar maptools"><span class="chips"><button class="chip" data-act="mapjp">日本</button><button class="chip" data-act="mapworld">世界</button></span></div>
-  ${ALBUMS.length ? `<div class="catbar" id="catbar">${catbarHTML()}</div>` : ""}${empty}${unplacedBar()}</div><div id="map" class="map"></div>`;
+  ${ALBUMS.length ? `<div class="catbar" id="catbar" ${pinned().length ? "" : "hidden"}>${catbarHTML()}</div>` : ""}${empty}${unplacedBar()}</div><div id="map" class="map"></div>`;
 }
 // 位置が未設定のアルバム（地図にピンが立たないもの）は、ここから編集できるようにする
 const unplaced = () => ALBUMS.filter(a => !albumLL(a)).sort(byDate);
@@ -854,7 +871,7 @@ function viewData() {
   <h2>カテゴリ</h2>
   <div class="panel"><p class="small" style="margin-top:0">カテゴリの作成・名前と色の変更・削除、アルバムの振り分けができます。</p><button class="btn" data-act="cats">カテゴリを編集</button></div>
   <h2>色</h2>
-  <div class="panel"><p class="small" style="margin-top:0">ボタン・地図・アルバムの背景・ピンの色を変えられます。</p><button class="btn" data-act="theme">色を変える</button></div>
+  <div class="panel"><p class="small" style="margin-top:0">ボタン・地図・アルバムの背景・文字・ピンの色を変えられます。</p><button class="btn" data-act="theme">色を変える</button></div>
   <h2>バックアップ</h2>
   <div class="panel"><p class="small" style="margin-top:0;color:var(--danger)"><b>ホーム画面のアイコンを削除すると、このアプリの記録も消えます。</b>アイコンを入れ直す前や機種変更の前は、必ずバックアップを保存して、「ファイル」アプリにファイルがあることを確認してください。</p>
     <p class="small">iPhoneでは「バックアップを保存」を押すと共有の画面が出るので、<b>「"ファイル"に保存」</b>を選んで保存先を決めてください。${lsGet("tabilog.lastbackup", "") ? `最後に保存した日：${esc(lsGet("tabilog.lastbackup", ""))}` : "まだ保存していません。"}</p>
@@ -1138,7 +1155,7 @@ document.addEventListener("click", async e => {
     case "theme": toggleMenu(false); THOPEN = ""; return showTheme();
     case "thopen": THOPEN = THOPEN === ds.k ? "" : ds.k; return showTheme();
     case "thset": THEME[ds.th] = ds.c; saveTheme(); applyTheme(); return showTheme();
-    case "threset": if (!confirm("ボタン・背景・地図の色を最初の色に戻します。ピンの色は変わりません。よろしいですか？")) return; THEME = cleanTheme(null); saveTheme(); applyTheme(); THOPEN = ""; return showTheme();
+    case "threset": if (!confirm("ボタン・背景・地図・文字の色を最初の色に戻します。ピンの色は変わりません。よろしいですか？")) return; THEME = cleanTheme(null); saveTheme(); applyTheme(); THOPEN = ""; return showTheme();
     case "cats": CATOPEN = ""; return showCats();
     case "catcol": CATOPEN = CATOPEN === ds.k ? "" : ds.k; return showCats();
     case "catset": { const c = catBy(ds.k); if (c) { c.color = ds.c; saveCats(); } CATOPEN = ""; showCats(); return refreshCats(); }
@@ -1170,7 +1187,7 @@ document.addEventListener("pointercancel", () => pushOff());
 let CATT = 0;
 const freeColor = e => { const t = e.target; if (t.type !== "color" || !HEX.test(t.value)) return; const v = t.value.toLowerCase(), pal = t.closest(".pal"); pal.querySelectorAll("[aria-pressed]").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === v));
   pal.previousElementSibling.querySelector(".cdot").style.background = v;
-  if (t.dataset.th) { THEME[t.dataset.th] = v; saveTheme(); applyTheme(); }
+  if (t.dataset.th) { THEME[t.dataset.th] = v; saveTheme(); applyTheme(); const w = pal.parentElement.querySelector(".warn"); if (w) w.textContent = inkWarn(t.dataset.th); }
   else { const c = catBy(t.dataset.k); if (c) { c.color = v; saveCats(); clearTimeout(CATT); CATT = setTimeout(refreshCats, 200); } } };
 document.addEventListener("input", freeColor); document.addEventListener("change", freeColor);
 document.addEventListener("input", e => { if (e.target.id === "q") { F.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); } });
