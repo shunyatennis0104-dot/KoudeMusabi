@@ -6,7 +6,7 @@
 <!-- 通信をすべて禁止：このページはインターネットに一切接続しません -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; child-src blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self' https://msearch.gsi.go.jp; manifest-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
-<meta name="theme-color" content="#f4f5f6">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -176,14 +176,12 @@ code{font-family:Inter,monospace;font-size:.85em;background:var(--bg);padding:1p
 html{-webkit-text-size-adjust:100%}
 .is-home{padding-bottom:0}
 .is-home main{padding-bottom:0}
-/* 地図は画面いっぱい。ロゴ・ボタン類は地図の上に浮かせる */
-.is-home{overflow:hidden}
-.is-home #map{position:fixed;inset:0;width:auto;height:auto;border:0;border-radius:0;z-index:0}
+/* 上は白い背景にロゴ・ボタン、その下は端まで全部地図 */
+.is-home{overflow:hidden;background:var(--card)}
+.is-home #map{position:fixed;inset:calc(var(--uih,130px) + 6px) 0 0;width:auto;height:auto;border:0;border-top:1px solid var(--line);border-radius:0;z-index:0}
 .is-home .top,.mapui{position:relative;z-index:2;pointer-events:none}
 .is-home .top>*,.mapui>*,.mapui .maptools>*{pointer-events:auto}
 .mapui .maptools{pointer-events:none}
-.is-home .logo{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:3px 16px 3px 6px;font-size:1.15rem;min-height:44px}
-.mapui .tint{display:flex;gap:5px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 12px;min-height:34px;font-size:.85rem}
 .mapui .chip{min-height:34px}
 .is-home .maplibregl-ctrl-bottom-left{bottom:calc(10px + env(safe-area-inset-bottom,0px));left:6px}
 .maptools{margin:2px 0 8px}
@@ -199,7 +197,7 @@ input,select,textarea{font-size:16px}
 .apin .pi{transform-origin:50% 92%}
 .apin.wait .pi{opacity:0}
 .landring{width:20px;height:20px;border-radius:50%;border:3px solid #80868d;box-sizing:border-box;pointer-events:none}
-.firsttag{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:calc(var(--uih,170px) + 8px);background:var(--ink);color:#fff;border-radius:20px;padding:5px 16px;font-weight:700;z-index:5;pointer-events:none}
+.firsttag{position:absolute;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100% - 32px);top:12px;background:var(--ink);color:#fff;border-radius:20px;padding:5px 16px;font-weight:700;z-index:5;pointer-events:none}
 
 .busy{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:90;display:grid;place-items:center;color:#fff;font-weight:700}
 /* MapLibre GL JS（BSD-3-Clause） */
@@ -596,7 +594,6 @@ function pickOnMap(start, done) {
 // ===== 地図（都道府県の色分け・場所のピン）=====
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const MS = { pref: lsGet("tabilog.pref", "1") === "1" };
 let MAPREFRESH = null, MAP = null, MAPFOCUS = null, MAPSTATE = null;
 const HAS_GL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
 const JPB = [[24.2, 122.9], [45.6, 145.9]];
@@ -681,16 +678,16 @@ function catbarHTML() {
 function refreshFilter() { document.querySelectorAll("#catbar [data-act=filt]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k ? FILT.has(b.dataset.k) : !FILT.size)); if (MAP && MAPREFRESH) MAPREFRESH(); }
 function refreshCats() { const b = $("#catbar"); if (b) { const x = b.scrollLeft; b.innerHTML = catbarHTML(); b.scrollLeft = x; } if (MAP && MAPREFRESH && VIEW === "home") MAPREFRESH(); }
 const uiH = () => $(".mapui")?.getBoundingClientRect().bottom || 0;
-const jpPad = () => ({ top: Math.round(uiH()) + 8, bottom: 70, left: 8, right: 8 });
+const jpPad = () => ({ top: 8, bottom: 70, left: 8, right: 8 });
 // ピンの一覧が画面から見切れないよう、全体が入る位置まで地図を動かす
 function fitPopup(pop) {
   const m = MAP, el = pop.getElement(); if (!m || !el) return;
-  const gap = () => { const b = el.getBoundingClientRect(), t = uiH() + 8, W = innerWidth, H = innerHeight;
+  const gap = () => { const b = el.getBoundingClientRect(), t = uiH() + 14, W = innerWidth, H = innerHeight;
     return [b.left < 8 ? 8 - b.left : b.right > W - 8 ? W - 8 - b.right : 0, b.top < t ? t - b.top : b.bottom > H - 12 ? H - 12 - b.bottom : 0]; };
   const [dx, dy] = gap(); if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
   m.once("moveend", () => { if (MAP !== m || !pop.isOpen()) return;
     // 地図の端でこれ以上動かせない時は、一覧をピンの下側に出す
-    if (gap()[1] > 1) { const off = pop.options.offset; pop.options.anchor = "top"; pop.setOffset(off); const g = gap()[1]; if (g > 1) { pop.setOffset({ ...off, top: [0, 4 + g] }); pop.once("close", () => { pop.options.offset = off; }); } } });
+    if (gap()[1] > 1) { const off = pop.options.offset; pop.options.anchor = "top"; pop.setOffset(off); const g = gap()[1]; if (g > 1) { pop.setOffset({ ...off, top: [0, 4 + g] }); pop.once("close", () => { pop.options.offset = off; }); } else if (g < -1) { const l = el.querySelector(".plist"); l.style.maxHeight = Math.max(110, l.clientHeight + g) + "px"; pop.once("close", () => { l.style.maxHeight = ""; }); } } });
   m.panBy([-dx, -dy], { duration: 300 });
 }
 // カテゴリの編集画面
@@ -741,7 +738,7 @@ function nav(v) { toggleMenu(false); if (v === VIEW) return; VIEW = v; render();
 function renderTabs() {
   $("#tabs").innerHTML = TABS.map(([k, l, d]) => `<button data-tab="${k}" ${VIEW === k ? 'aria-current="page"' : ""}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${d}</svg>${l}</button>`).join("");
 }
-function render() { renderTabs(); $("#fab").hidden = VIEW === "data"; $("#main").innerHTML = ({ home: viewHome, list: viewList, data: viewData })[VIEW](); document.body.classList.toggle("is-home", VIEW === "home"); if (VIEW === "home") { fitMapHeight(); try { initMap(); } catch (e) { console.warn(e); } } }
+function render() { renderTabs(); $("#fab").hidden = VIEW === "data"; $("#main").innerHTML = ({ home: viewHome, list: viewList, data: viewData })[VIEW](); document.body.classList.toggle("is-home", VIEW === "home"); $("meta[name=theme-color]").content = VIEW === "home" ? "#ffffff" : "#f4f5f6"; if (VIEW === "home") { fitMapHeight(); try { initMap(); } catch (e) { console.warn(e); } } }
 
 function row(a) {
   return `<div class="arow">${catDot(catOf(a))}<button class="arow-main" data-edit="${a.id}"><div class="cname">${esc(a.name)}</div>
@@ -749,8 +746,7 @@ function row(a) {
 }
 function viewHome() {
   const empty = !ALBUMS.length ? `<div class="hint">まだアルバムがありません。右下の「＋ アルバム」から登録すると、地図にピンが立ちます。</div>` : "";
-  return `<div class="mapui"><div class="toolbar maptools"><label class="tint"><input type="checkbox" id="mpref" ${MS.pref ? "checked" : ""}>色分け</label>
-    <span class="chips"><button class="chip" data-act="mapjp">日本</button><button class="chip" data-act="mapworld">世界</button></span></div>
+  return `<div class="mapui"><div class="toolbar maptools"><span class="chips"><button class="chip" data-act="mapjp">日本</button><button class="chip" data-act="mapworld">世界</button></span></div>
   ${ALBUMS.length ? `<div class="catbar" id="catbar">${catbarHTML()}</div>` : ""}${empty}${unplacedBar()}</div><div id="map" class="map"></div>`;
 }
 // 位置が未設定のアルバム（地図にピンが立たないもの）は、ここから編集できるようにする
@@ -845,12 +841,6 @@ function dropPin(m, c, dr, tint) {
 }
 // 色分けの濃さ（モノクロ）
 const TONE = i => cssv("--t" + i);
-// 色分けの切り替え：地図を作り直さず、濃さだけをなめらかに変える
-function toggleLayers() {
-  if (!MAP || !MAP.getLayer("jp-tint")) return initMap();
-  for (const s of ["world", "jp"]) MAP.setPaintProperty(s + "-tint", "fill-opacity", MS.pref ? 1 : 0);
-  if (MAP.getLayer("drop-tint")) MAP.setPaintProperty("drop-tint", "fill-opacity", MS.pref ? 1 : 0);
-}
 
 // ===== 地図 =====
 function initMap() {
@@ -873,7 +863,7 @@ function initMap() {
     layers: [{ id: "bg", type: "background", paint: { "background-color": cssv("--sea") } }] };
   for (const s of ["world", "jp"]) {
     style.layers.push({ id: s + "-fill", type: "fill", source: s, paint: { "fill-color": cssv("--land") } });
-    style.layers.push({ id: s + "-tint", type: "fill", source: s, filter: [">", ["get", "k"], 0], paint: { "fill-color": fill, "fill-opacity": MS.pref ? tintOp : 0, "fill-opacity-transition": fade } });
+    style.layers.push({ id: s + "-tint", type: "fill", source: s, filter: [">", ["get", "k"], 0], paint: { "fill-color": fill, "fill-opacity": tintOp, "fill-opacity-transition": fade } });
     style.layers.push({ id: s + "-line", type: "line", source: s, paint: { "line-color": "#c4c8cc", "line-width": s === "jp" ? .6 : .5, "line-opacity": 1 } });
   }
   try {
@@ -915,7 +905,7 @@ function initMap() {
       const full = dr.src === "jp" ? jp : world, k = full.features.find(f => f.properties.n === dr.area)?.properties.k; if (!k) return;
       const col = TONE(Math.min(4, k));
       m.addLayer({ id: "drop-tint", type: "fill", source: dr.src, filter: ["==", ["get", "n"], dr.area], paint: { "fill-color": col, "fill-opacity": 0, "fill-opacity-transition": fade } }, dr.src + "-line");
-      requestAnimationFrame(() => { if (MAP === m) m.setPaintProperty("drop-tint", "fill-opacity", MS.pref ? tintOp : 0); });
+      requestAnimationFrame(() => { if (MAP === m) m.setPaintProperty("drop-tint", "fill-opacity", tintOp); });
       setTimeout(() => { if (MAP !== m) return; m.getSource(dr.src).setData(dr.src === "jp" ? jp : world); m.once("idle", () => { if (MAP === m && m.getLayer("drop-tint")) m.removeLayer("drop-tint"); }); }, 550); };
     let once = false; const go = () => { if (once || MAP !== m) return; once = true; dropPin(m, dc, dr, tint); }; m.once("load", go); setTimeout(go, 2500);
   }
@@ -1120,7 +1110,6 @@ document.addEventListener("change", e => {
   if (e.target.dataset.assign) { const a = ALBUMS.find(x => x.id === e.target.dataset.assign); if (a) { a.cat = e.target.value; dbPut(a).then(() => toast("保存しました")).catch(() => toast("保存できませんでした")); e.target.closest(".crow").querySelector(".cdot").style.background = catBy(catOf(a)).color; refreshCats(); } }
   if (id === "floc") { F.loc = e.target.value; render(); }
   if (id === "fsort") { F.sort = e.target.value; render(); }
-  if (id === "mpref") { MS.pref = e.target.checked; lsSet("tabilog.pref", MS.pref ? "1" : "0"); toggleLayers(); }
 });
 $("#importPick").addEventListener("change", e => { const f = e.target.files[0]; if (f) importAll(f); });
 $("#fab").addEventListener("click", () => editAlbum(null));
